@@ -25,3 +25,18 @@ export async function creaEvento(e: { titolo: string; descrizione: string; check
   if (!res.ok || !data.id) throw new Error(`calendario ${res.status}: ${JSON.stringify(data)}`);
   return data.id;
 }
+
+// Toglie dal calendario l'evento di una prenotazione del sito annullata.
+// Lo script cerca l'evento per codice prenotazione: gli altri non vengono toccati.
+export async function cancellaEvento(e: { checkin: string; checkout: string; idPrivato: string }): Promise<void> {
+  const res = await fetch(GCAL_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain" },
+    body: JSON.stringify({
+      token: GCAL_TOKEN, azione: "cancella", id: e.idPrivato, checkin: e.checkin, checkout: e.checkout,
+    }),
+    redirect: "follow",
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || data.cancellati === undefined) throw new Error(`calendario ${res.status}: ${JSON.stringify(data)}`);
+}
