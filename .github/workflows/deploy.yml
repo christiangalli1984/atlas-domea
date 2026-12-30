@@ -24,7 +24,7 @@ jobs:
       - name: Deploy delle funzioni
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: supabase functions deploy --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}"
+        run: supabase functions deploy --project-ref "${{ secrets.SUPABASE_PROJECT_REF }}" --yes
 
       # Rete di sicurezza: se la pagina disponibilità non risponde più,
       # il deploy risulta fallito (pallino rosso su GitHub) e ce ne accorgiamo.
