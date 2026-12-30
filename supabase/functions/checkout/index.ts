@@ -1,5 +1,5 @@
 // Atlas Domea — apre il pagamento Stripe per una prenotazione diretta.
-// POST { checkin, checkout, adulti, bambini6_14?, bambini0_5?, nome, telefono, email?, note?, tipo: "acconto"|"intero" }
+// POST { checkin, checkout, adulti, bambini6_14?, bambini0_5?, nome, telefono, email?, note?, tipo: "acconto"|"intero", lingua?: "it"|"en" }
 // Ricalcola prezzo e disponibilità lato server, blocca le date per 30 minuti
 // e restituisce { url } della pagina di pagamento Stripe.
 
@@ -13,8 +13,8 @@ const STRIPE_KEY = Deno.env.get("STRIPE_SECRET_KEY") ?? ""; // sk_test_… in pr
 const PAGINA = Deno.env.get("PAGINA_PRENOTA_URL") ?? "https://christiangalli1984.github.io/atlas-domea/";
 const MINUTI_BLOCCO = 30; // minimo consentito da Stripe per la scadenza del Checkout
 
-function fmtData(iso: string): string {
-  return new Date(`${iso}T12:00:00Z`).toLocaleDateString("it-IT", { day: "numeric", month: "long", year: "numeric" });
+function fmtData(iso: string, en = false): string {
+  return new Date(`${iso}T12:00:00Z`).toLocaleDateString(en ? "en-GB" : "it-IT", { day: "numeric", month: "long", year: "numeric" });
 }
 
 async function db(path: string, init: RequestInit) {
@@ -45,8 +45,11 @@ Deno.serve(async (req) => {
   const nome = String(b.nome ?? "").trim().slice(0, 120);
   const telefono = String(b.telefono ?? "").trim().slice(0, 40);
   const email = String(b.email ?? "").trim().slice(0, 200) || null;
-  const note = String(b.note ?? "").trim().slice(0, 1000) || null;
+  const en = b.lingua === "en";
+  const noteTesto = String(b.note ?? "").trim().slice(0, 1000);
+  const note = en ? `[Ospite che parla inglese]${noteTesto ? " " + noteTesto : ""}` : (noteTesto || null);
   const tipo = b.tipo === "intero" ? "intero" : "acconto";
+  const pagina = en ? new URL("/en/prenota/", PAGINA).href : PAGINA;
 
   if (nome.length < 2 || telefono.replace(/\D/g, "").length < 6) return json(400, { error: "contatti_mancanti" });
   if (r.checkin < oggiRoma()) return json(400, { error: "data_passata" });
@@ -77,32 +80,39 @@ Deno.serve(async (req) => {
   });
 
   const ospiti = r.adulti + r.bambini6_14 + r.bambini0_5;
-  const descrizione = `${fmtData(r.checkin)} → ${fmtData(r.checkout)} · ${p.numeroNotti} ` +
-    `${p.numeroNotti === 1 ? "notte" : "notti"} · ${ospiti} ${ospiti === 1 ? "ospite" : "ospiti"}` +
-    (tipo === "acconto" ? ` · Acconto su ${p.totale} €, saldo ${p.saldo} € all'arrivo` : " · Soggiorno pagato per intero");
+  const descrizione = en
+    ? `${fmtData(r.checkin, true)} → ${fmtData(r.checkout, true)} · ${p.numeroNotti} ` +
+      `${p.numeroNotti === 1 ? "night" : "nights"} · ${ospiti} ${ospiti === 1 ? "guest" : "guests"}` +
+      (tipo === "acconto" ? ` · Deposit on €${p.totale}, balance €${p.saldo} on arrival` : " · Stay paid in full")
+    : `${fmtData(r.checkin)} → ${fmtData(r.checkout)} · ${p.numeroNotti} ` +
+      `${p.numeroNotti === 1 ? "notte" : "notti"} · ${ospiti} ${ospiti === 1 ? "ospite" : "ospiti"}` +
+      (tipo === "acconto" ? ` · Acconto su ${p.totale} €, saldo ${p.saldo} € all'arrivo` : " · Soggiorno pagato per intero");
 
   const f = new URLSearchParams();
   f.set("mode", "payment");
-  f.set("locale", "it");
+  f.set("locale", en ? "en" : "it");
   f.set("client_reference_id", riga.id);
   f.set("expires_at", String(Math.floor(scade.getTime() / 1000) - 30));
-  f.set("success_url", `${PAGINA}?prenotazione=ok`);
-  f.set("cancel_url", `${PAGINA}?prenotazione=annullata`);
+  f.set("success_url", `${pagina}?prenotazione=ok`);
+  f.set("cancel_url", `${pagina}?prenotazione=annullata`);
   f.set("phone_number_collection[enabled]", "true");
   if (email) f.set("customer_email", email);
   f.set("line_items[0][quantity]", "1");
   f.set("line_items[0][price_data][currency]", "eur");
   f.set("line_items[0][price_data][unit_amount]", String(importo * 100));
   f.set("line_items[0][price_data][product_data][name]",
-    tipo === "acconto" ? "Acconto soggiorno · Domea House & Spa" : "Soggiorno · Domea House & Spa");
+    en ? (tipo === "acconto" ? "Stay deposit · Domea House & Spa" : "Stay · Domea House & Spa")
+       : (tipo === "acconto" ? "Acconto soggiorno · Domea House & Spa" : "Soggiorno · Domea House & Spa"));
   f.set("line_items[0][price_data][product_data][description]", descrizione);
   f.set("metadata[prenotazione_id]", riga.id);
   f.set("metadata[checkin]", r.checkin);
   f.set("metadata[checkout]", r.checkout);
   f.set("payment_intent_data[metadata][prenotazione_id]", riga.id);
   f.set("payment_intent_data[description]", `Domea ${r.checkin}→${r.checkout} · ${nome}`);
-  f.set("custom_text[submit][message]",
-    "Le date restano bloccate per te per 30 minuti. Riceverai la conferma dal team Domea.");
+  f.set("custom_text[submit][message]", en
+    ? "Your dates are held for you for 30 minutes. You'll receive confirmation from the Domea team."
+    : "Le date restano bloccate per te per 30 minuti. Riceverai la conferma dal team Domea.");
+  f.set("metadata[lingua]", en ? "en" : "it");
 
   const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
     method: "POST",
