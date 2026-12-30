@@ -19,7 +19,7 @@ export const LISTINO = {
   acconto: 0.40,
 };
 
-// Notti festive (data della notte, MM-DD). DA CONFERMARE con Christian.
+// Notti festive (data della notte, MM-DD). Confermate da Christian il 30/12/2026.
 export const NOTTI_FESTIVE_FISSE = [
   "01-01", "01-05", "04-24", "04-30", "06-01", "08-14", "08-15",
   "10-31", "12-07", "12-24", "12-25", "12-26",
