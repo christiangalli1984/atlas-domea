@@ -10,6 +10,7 @@ export const LISTINO = {
   extraBambino: 40, // 6–14 anni, per notte; 0–5 anni gratis
   maxOspiti: 4, // adulti + bambini 6–14 (i bambini 0–5 non contano)
   festivita: 377, // altre notti festive, 2 persone (290 + 30%)
+  sanValentino: 390, // notte del 14 febbraio, 2 persone
   capodanno: 450, // notte del 31 dicembre, 2 persone, prezzo fisso
   capodannoExtra: 80, // persona in più a Capodanno
   scontoBase: 0.20, // 2 notti
@@ -40,6 +41,7 @@ function iso(d: Date): string {
 }
 
 export function isNotteFestiva(data: string): boolean {
+  if (data.slice(5) === "02-14") return true; // San Valentino, prezzo proprio
   if (NOTTI_FESTIVE_FISSE.includes(data.slice(5))) return true;
   const p = pasqua(Number(data.slice(0, 4)));
   const sabato = new Date(p); sabato.setUTCDate(p.getUTCDate() - 1);
@@ -89,7 +91,7 @@ export function calcolaPreventivo(r: Richiesta): Preventivo {
       n = { data, tipo: "capodanno", prezzo, scontabile: false };
     } else {
       const festiva = isNotteFestiva(data);
-      const base = festiva ? LISTINO.festivita : LISTINO.base[g];
+      const base = data.slice(5) === "02-14" ? LISTINO.sanValentino : festiva ? LISTINO.festivita : LISTINO.base[g];
       const prezzo = base + extraAdulti * LISTINO.extraAdulto[g] + extraBambini * LISTINO.extraBambino;
       const tipo = festiva ? "festiva" : g === 0 ? "domenica" : g >= 5 ? "weekend" : "feriale";
       n = { data, tipo, prezzo, scontabile: true };
