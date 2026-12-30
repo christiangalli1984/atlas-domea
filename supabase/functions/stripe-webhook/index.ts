@@ -2,7 +2,7 @@
 // Conferma la prenotazione, la scrive sul Google Calendar "Domea" (così sparisce
 // subito dal calendario del sito) e la lascia pronta da bloccare su Vikey.
 
-import { calendarioConfigurato, creaEvento } from "../_shared/gcal.ts";
+import { calendarioConfigurato, cancellaEvento, creaEvento } from "../_shared/gcal.ts";
 
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -41,7 +41,7 @@ async function confermaPagamento(sessione: Record<string, any>) {
   const id = sessione.metadata?.prenotazione_id ?? sessione.client_reference_id;
   if (!id) return;
   const [p] = await db(`prenotazioni_sito?id=eq.${id}&select=*`);
-  if (!p || p.stato === "pagata") return; // già gestita: Stripe può ripetere l'avviso
+  if (!p || p.stato === "pagata" || p.stato === "annullata") return; // già gestita: Stripe può ripetere l'avviso
 
   const telefono = sessione.customer_details?.phone || p.telefono;
   const email = sessione.customer_details?.email || p.email;
@@ -77,6 +77,20 @@ async function confermaPagamento(sessione: Record<string, any>) {
   }
 }
 
+// Rimborso TOTALE: la prenotazione è annullata e le date tornano libere sul sito.
+// Un rimborso parziale non libera nulla: può essere solo uno sconto o un extra.
+async function annullaRimborsata(charge: Record<string, any>) {
+  const id = charge.metadata?.prenotazione_id;
+  if (!id || charge.refunded !== true) return;
+  const [p] = await db(`prenotazioni_sito?id=eq.${id}&select=*`);
+  if (!p) return;
+  if (p.stato !== "annullata") {
+    await db(`prenotazioni_sito?id=eq.${id}`, { method: "PATCH", body: JSON.stringify({ stato: "annullata" }) });
+  }
+  // Se fallisce, l'errore fa ritentare Stripe: l'operazione è ripetibile.
+  if (calendarioConfigurato()) await cancellaEvento({ checkin: p.checkin, checkout: p.checkout, idPrivato: id });
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("ok");
   const payload = await req.text();
@@ -90,6 +104,8 @@ Deno.serve(async (req) => {
       await confermaPagamento(sessione);
     } else if (evento.type === "checkout.session.async_payment_succeeded") {
       await confermaPagamento(sessione);
+    } else if (evento.type === "charge.refunded") {
+      await annullaRimborsata(sessione);
     } else if (evento.type === "checkout.session.expired" || evento.type === "checkout.session.async_payment_failed") {
       const id = sessione.metadata?.prenotazione_id ?? sessione.client_reference_id;
       if (id) await db(`prenotazioni_sito?id=eq.${id}&stato=eq.in_attesa`, { method: "PATCH", body: JSON.stringify({ stato: "scaduta" }) });
