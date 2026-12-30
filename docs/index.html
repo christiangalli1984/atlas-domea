@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Disponibilità — Domea House &amp; Spa · Calcata</title>
+<title>Prenota — Domea House &amp; Spa · Calcata</title>
 <meta name="description" content="Consulta la disponibilità di Domea House & Spa, casa con Spa privata nella grotta a Calcata. Aggiornata in tempo reale.">
 <style>
   :root {
@@ -40,6 +40,33 @@
   .btn { display: block; width: 100%; text-align: center; margin-top: 12px; padding: 15px; border: 0; border-radius: 12px; font-family: inherit; font-size: 1.05rem; text-decoration: none; cursor: pointer; }
   .wa { background: var(--accent); color: #fff; width: fit-content; margin: 12px auto 0; padding: 10px 22px; font-size: .95rem; border-radius: 10px; }
   .pay { background: var(--accent); color: #fff; width: fit-content; margin: 12px auto 0; padding: 10px 22px; font-size: .95rem; border-radius: 10px; }
+  .step { display:none; }
+  .step.on { display:block; }
+  .row { display:flex; align-items:center; justify-content:space-between; padding:10px 0; border-bottom:1px solid #eee5d8; }
+  .row:last-child { border-bottom:0; }
+  .row small { display:block; color:var(--muted); font-size:.78rem; }
+  .stepper { display:flex; align-items:center; gap:10px; }
+  .stepper button { width:40px; height:40px; border:0; border-radius:10px; background:var(--green-bg); color:var(--green); font-size:1.3rem; cursor:pointer; font-family:inherit; }
+  .stepper button:disabled { opacity:.3; cursor:default; }
+  .stepper output { min-width:1.4em; text-align:center; font-size:1.1rem; }
+  .price { margin-top:6px; }
+  .price .r { display:flex; justify-content:space-between; font-size:.93rem; padding:3px 0; }
+  .price .r.muted { color:var(--muted); font-size:.85rem; }
+  .price .r.tot { font-size:1.15rem; border-top:1px solid #eee5d8; margin-top:6px; padding-top:8px; }
+  .price .r.disc { color:var(--green); }
+  h4 { font-weight:normal; font-size:1.05rem; margin:0 0 6px; }
+  input[type=text], input[type=tel], input[type=email], textarea { width:100%; font-family:inherit; font-size:1rem; padding:12px; border:1px solid #e2d8ca; border-radius:10px; background:#fffdf9; margin-top:8px; color:var(--ink); }
+  textarea { min-height:70px; resize:vertical; }
+  .check { display:flex; gap:10px; align-items:flex-start; font-size:.88rem; margin-top:12px; }
+  .check input { margin-top:3px; width:18px; height:18px; accent-color:var(--accent); }
+  .check a { color:var(--accent); }
+  .paybtn { background:var(--accent); color:#fff; }
+  .paybtn.alt { background:#fff; color:var(--accent); border:1px solid var(--accent); }
+  .paybtn:disabled { opacity:.5; cursor:default; }
+  .klarna { text-align:center; font-size:.85rem; color:var(--muted); margin-top:10px; }
+  .err { color:var(--red); font-size:.9rem; text-align:center; margin-top:10px; min-height:1.2em; }
+  .ok { background:var(--green-bg); color:var(--green); border-radius:14px; padding:16px; margin-top:14px; text-align:center; }
+  .link { background:none; border:0; color:var(--muted); text-decoration:underline; font-family:inherit; font-size:.9rem; cursor:pointer; display:block; margin:10px auto 0; }
   footer { text-align: center; color: var(--muted); font-size: .82rem; margin-top: 30px; font-style: italic; }
   .credit { font-style: normal; font-size: .72rem; letter-spacing: .04em; margin: 12px 0 0; opacity: .7; }
   .loading { text-align: center; color: var(--muted); padding: 26px 0; }
@@ -52,7 +79,7 @@
   </header>
 
   <div class="notice">
-    📅 <b>Calendario di sola consultazione.</b> Le date che scegli vanno poi indicate nella chat WhatsApp: il nostro staff le confermerà il prima possibile.
+    📅 <b>Scegli le date, vedi subito il prezzo e prenota online.</b> Le date si bloccano appena paghi. Per Day Spa, gruppi o richieste particolari scrivici su WhatsApp.
   </div>
 
   <div class="card">
@@ -67,11 +94,39 @@
       <span><i class="dot" style="background:var(--accent)"></i> tua scelta</span>
     </div>
     <div id="calendar"><p class="loading">Carico la disponibilità in tempo reale…</p></div>
-    <p class="pick" id="pick">Tocca arrivo e partenza per comporre il messaggio.</p>
-    <a class="btn wa" id="waBtn" style="display:none">Invia le date su WhatsApp</a>
-    <a class="btn pay" id="payBtn" style="display:none" target="_blank" rel="noopener">Vai al pagamento</a>
-    <p class="sub" id="updated" style="text-align:center"></p>
+    <p class="pick" id="pick">Tocca il giorno di arrivo e poi quello di partenza.</p>
+        <p class="sub" id="updated" style="text-align:center"></p>
   </div>
+
+  <div id="esito"></div>
+
+  <div class="card step" id="stepOspiti">
+    <h4>Quanti siete?</h4>
+    <div class="row"><span>Adulti<small>dai 15 anni</small></span><span class="stepper"><button data-k="adulti" data-d="-1">−</button><output id="o_adulti">2</output><button data-k="adulti" data-d="1">+</button></span></div>
+    <div class="row"><span>Bambini 6–14 anni</span><span class="stepper"><button data-k="b614" data-d="-1">−</button><output id="o_b614">0</output><button data-k="b614" data-d="1">+</button></span></div>
+    <div class="row"><span>Bambini 0–5 anni<small>gratis</small></span><span class="stepper"><button data-k="b05" data-d="-1">−</button><output id="o_b05">0</output><button data-k="b05" data-d="1">+</button></span></div>
+    <p class="sub" style="text-align:center;margin:8px 0 0">Massimo 4 ospiti (i bambini fino a 5 anni non contano).</p>
+  </div>
+
+  <div class="card step" id="stepPrezzo">
+    <h4>Il tuo soggiorno</h4>
+    <div class="price" id="prezzo"><p class="loading">Calcolo il prezzo…</p></div>
+  </div>
+
+  <div class="card step" id="stepDati">
+    <h4>I tuoi dati</h4>
+    <input type="text" id="nome" placeholder="Nome e cognome" autocomplete="name">
+    <input type="tel" id="telefono" placeholder="Telefono (WhatsApp)" autocomplete="tel">
+    <input type="email" id="email" placeholder="Email (per la ricevuta)" autocomplete="email">
+    <textarea id="note" placeholder="Note o richieste (facoltativo): extra, orario di arrivo…"></textarea>
+    <label class="check"><input type="checkbox" id="accetto"> <span>Ho letto le <a href="https://domeahouseandspa.it/#condizioni" target="_blank" rel="noopener">condizioni di prenotazione e cancellazione</a>.</span></label>
+    <button class="btn paybtn" id="payAcconto" disabled>Paga l'acconto</button>
+    <button class="btn paybtn alt" id="payIntero" disabled>Paga tutto il soggiorno</button>
+    <p class="klarna">💳 Carta, Apple Pay, Google Pay, PayPal, Satispay · anche in <b>3 rate senza interessi</b> con Klarna (soggetto ad approvazione).</p>
+    <p class="err" id="err"></p>
+  </div>
+
+  <a class="btn wa" id="waBtn" style="display:none">Preferisci scriverci? Invia le date su WhatsApp</a>
 
   <footer>
     «Se sei off line vuol dire che stai vivendo.»<br>Via Rupe Maggiore 23, Calcata Vecchia (VT)
@@ -82,13 +137,15 @@
 <script>
 const API = "https://uhdtgmuydnttsicsihyw.supabase.co/functions/v1";
 const WHATSAPP_NUMBER = "393513449471"; // WhatsApp Domea House & Spa
-const PAYMENT_LINK = "";    // link di pagamento — se impostato appare il tasto
 
 let nights = [];                 // [{date:"YYYY-MM-DD", free:bool}]
 const byDate = new Map();
 let monthKeys = [];              // ["2026-08", ...]
 let current = 0;
 let checkin = null, checkout = null;
+const ospiti = { adulti: 2, b614: 0, b05: 0 };
+let preventivo = null, richiestaN = 0;
+const euro = (n) => n.toLocaleString("it-IT") + " €";
 
 const $ = (id) => document.getElementById(id);
 const fmtLong = (iso) => new Date(iso + "T12:00:00").toLocaleDateString("it-IT", { weekday: "short", day: "numeric", month: "long" });
@@ -175,21 +232,121 @@ function paint() {
   if (checkin && checkout) {
     const numNights = Math.round((new Date(checkout) - new Date(checkin)) / 86400000);
     pick.innerHTML = "Dal <b>" + fmtLong(checkin) + "</b> al <b>" + fmtLong(checkout) + "</b> · " + numNights + (numNights === 1 ? " notte" : " notti");
-    if (WHATSAPP_NUMBER) {
-      const txt = encodeURIComponent("Ciao! Ho visto il calendario: vorrei prenotare dal " + fmtLong(checkin) + " al " + fmtLong(checkout) + " (" + numNights + (numNights === 1 ? " notte" : " notti") + "). È possibile?");
-      waBtn.href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + txt;
-      waBtn.style.display = "block";
-    }
+    const txt = encodeURIComponent("Ciao! Ho visto il calendario: vorrei prenotare dal " + fmtLong(checkin) + " al " + fmtLong(checkout) + " (" + numNights + (numNights === 1 ? " notte" : " notti") + "). È possibile?");
+    waBtn.href = "https://wa.me/" + WHATSAPP_NUMBER + "?text=" + txt;
+    waBtn.style.display = "block";
+    mostra(true);
+    aggiornaPrezzo();
   } else if (checkin) {
     pick.innerHTML = "Arrivo <b>" + fmtLong(checkin) + "</b> — ora tocca il giorno di partenza.";
     waBtn.style.display = "none";
+    mostra(false);
   } else {
-    pick.textContent = "Tocca arrivo e partenza per comporre il messaggio.";
+    pick.textContent = "Tocca il giorno di arrivo e poi quello di partenza.";
     waBtn.style.display = "none";
+    mostra(false);
   }
 }
 
-if (PAYMENT_LINK) { $("payBtn").href = PAYMENT_LINK; $("payBtn").style.display = "block"; }
+function mostra(on) {
+  ["stepOspiti", "stepPrezzo", "stepDati"].forEach((id) => $(id).classList.toggle("on", on));
+  if (!on) preventivo = null;
+}
+
+// ── Ospiti ──
+document.querySelectorAll(".stepper button").forEach((b) => b.addEventListener("click", () => {
+  const k = b.dataset.k, d = Number(b.dataset.d);
+  const v = ospiti[k] + d;
+  if (v < (k === "adulti" ? 1 : 0)) return;
+  if (k !== "b05" && d > 0 && ospiti.adulti + ospiti.b614 >= 4) return;
+  if (k === "b05" && v > 3) return;
+  ospiti[k] = v;
+  aggiornaOspiti();
+  aggiornaPrezzo();
+}));
+function aggiornaOspiti() {
+  $("o_adulti").textContent = ospiti.adulti; $("o_b614").textContent = ospiti.b614; $("o_b05").textContent = ospiti.b05;
+  const pieno = ospiti.adulti + ospiti.b614 >= 4;
+  document.querySelectorAll('.stepper button[data-d="1"]').forEach((b) => { if (b.dataset.k !== "b05") b.disabled = pieno; });
+  document.querySelector('.stepper button[data-k="adulti"][data-d="-1"]').disabled = ospiti.adulti <= 1;
+  document.querySelector('.stepper button[data-k="b614"][data-d="-1"]').disabled = ospiti.b614 <= 0;
+  document.querySelector('.stepper button[data-k="b05"][data-d="-1"]').disabled = ospiti.b05 <= 0;
+}
+
+// ── Prezzo (sempre calcolato dal server) ──
+const NOMI = { feriale: "lun–gio", domenica: "domenica", weekend: "ven–sab", festiva: "festività", capodanno: "Capodanno" };
+async function aggiornaPrezzo() {
+  if (!checkin || !checkout) return;
+  const n = ++richiestaN;
+  preventivo = null; abilitaPagamento();
+  $("prezzo").innerHTML = '<p class="loading">Calcolo il prezzo…</p>';
+  try {
+    const res = await fetch(API + "/preventivo", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkin, checkout, adulti: ospiti.adulti, bambini6_14: ospiti.b614, bambini0_5: ospiti.b05 }) });
+    const data = await res.json();
+    if (n !== richiestaN) return;
+    if (!res.ok) throw new Error(data.error || "errore");
+    if (!data.disponibile) {
+      $("prezzo").innerHTML = '<p class="err">Queste date sono appena state prenotate. Scegline altre.</p>';
+      return;
+    }
+    preventivo = data.preventivo;
+    const p = preventivo;
+    let h = p.notti.map((x) => '<div class="r muted"><span>' + fmtLong(x.data) + " · " + NOMI[x.tipo] + "</span><span>" + euro(x.prezzo) + "</span></div>").join("");
+    if (p.sconto) h += '<div class="r disc"><span>Sconto ' + p.numeroNotti + " notti (−" + p.scontoPercentuale + "%)</span><span>−" + euro(p.sconto) + "</span></div>";
+    h += '<div class="r tot"><span>Totale</span><span>' + euro(p.totale) + "</span></div>";
+    h += '<div class="r muted"><span>Acconto online per prenotare</span><span>' + euro(p.acconto) + "</span></div>";
+    h += '<div class="r muted"><span>Saldo all\'arrivo</span><span>' + euro(p.saldo) + "</span></div>";
+    h += '<p class="sub" style="margin:8px 0 0">Colazione inclusa · Grotta Spa privata per tutto il soggiorno · tassa di soggiorno 2 € a persona a notte, con il check-in online.</p>';
+    $("prezzo").innerHTML = h;
+    $("payAcconto").textContent = "Paga l'acconto · " + euro(p.acconto);
+    $("payIntero").textContent = "Paga tutto il soggiorno · " + euro(p.totale);
+    abilitaPagamento();
+  } catch (e) {
+    if (n !== richiestaN) return;
+    $("prezzo").innerHTML = '<p class="err">Non riesco a calcolare il prezzo adesso. Riprova tra poco o scrivici su WhatsApp.</p>';
+  }
+}
+
+// ── Dati e pagamento ──
+function datiOk() {
+  return $("nome").value.trim().length >= 2 && $("telefono").value.replace(/\D/g, "").length >= 6 && $("accetto").checked;
+}
+function abilitaPagamento() {
+  const ok = Boolean(preventivo) && datiOk();
+  $("payAcconto").disabled = !ok; $("payIntero").disabled = !ok;
+}
+["nome", "telefono", "email"].forEach((id) => $(id).addEventListener("input", abilitaPagamento));
+$("accetto").addEventListener("change", abilitaPagamento);
+
+async function paga(tipo) {
+  $("err").textContent = "";
+  $("payAcconto").disabled = $("payIntero").disabled = true;
+  try {
+    const res = await fetch(API + "/checkout", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkin, checkout, adulti: ospiti.adulti, bambini6_14: ospiti.b614, bambini0_5: ospiti.b05,
+        nome: $("nome").value, telefono: $("telefono").value, email: $("email").value, note: $("note").value, tipo }) });
+    const data = await res.json();
+    if (res.ok && data.url) { location.href = data.url; return; }
+    $("err").textContent = data.error === "non_disponibile"
+      ? "Ci dispiace, queste date sono appena state prenotate. Scegline altre."
+      : "Il pagamento non si è aperto. Riprova o scrivici su WhatsApp.";
+  } catch (e) {
+    $("err").textContent = "Connessione assente. Riprova tra poco.";
+  }
+  abilitaPagamento();
+}
+$("payAcconto").addEventListener("click", () => paga("acconto"));
+$("payIntero").addEventListener("click", () => paga("intero"));
+
+// ── Ritorno da Stripe ──
+const esito = new URLSearchParams(location.search).get("prenotazione");
+if (esito === "ok") {
+  $("esito").innerHTML = '<div class="ok">🎉 <b>Pagamento ricevuto, la prenotazione è confermata!</b><br>Riceverai la ricevuta via email e il team Domea ti scriverà su WhatsApp con tutte le informazioni per l\'arrivo.</div>';
+} else if (esito === "annullata") {
+  $("esito").innerHTML = '<div class="notice">Pagamento non completato: le date non sono state prenotate. Puoi riprovare quando vuoi.</div>';
+}
+aggiornaOspiti();
 
 load();
 </script>
