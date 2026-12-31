@@ -55,10 +55,14 @@ async function confermaPagamento(sessione: Record<string, any>) {
 
   if (!calendarioConfigurato()) return;
   const ospiti = p.adulti + p.bambini6_14 + p.bambini0_5;
-  const titolo = `SITO X${ospiti} ${p.nome} ${p.totale}€ — DA BLOCCARE SU VIKEY`;
+  const day = p.preventivo.tipo === "dayuse" ? p.preventivo : null;
+  const titolo = day
+    ? `SITO DAY USE X${ospiti} ${p.nome} ${p.totale}€ ore ${day.orario} — DA BLOCCARE SU VIKEY`
+    : `SITO X${ospiti} ${p.nome} ${p.totale}€ — DA BLOCCARE SU VIKEY`;
   const descrizione = [
-    `Prenotazione diretta dal sito, pagata con Stripe.`,
-    `Dal ${fmt(p.checkin)} al ${fmt(p.checkout)} · ${p.preventivo.numeroNotti} notti`,
+    day ? `DAY USE dal sito, pagato con Stripe.` : `Prenotazione diretta dal sito, pagata con Stripe.`,
+    day ? `${fmt(p.checkin)} · ore ${day.orario} · ${day.nomeOpzione} · NON dormono`
+      : `Dal ${fmt(p.checkin)} al ${fmt(p.checkout)} · ${p.preventivo.numeroNotti} notti`,
     `Ospiti: ${p.adulti} adulti` + (p.bambini6_14 ? `, ${p.bambini6_14} bambini 6–14` : "") +
       (p.bambini0_5 ? `, ${p.bambini0_5} bambini 0–5` : ""),
     `Totale ${p.totale} € · pagato online ${p.importo} € (${p.tipo_pagamento})` +
