@@ -25,7 +25,7 @@ export const NOTTI_FESTIVE_FISSE = [
   "10-31", "12-07", "12-24", "12-25", "12-26",
 ];
 
-function pasqua(anno: number): Date {
+export function pasqua(anno: number): Date {
   // Algoritmo di Gauss/Meeus per la domenica di Pasqua.
   const a = anno % 19, b = Math.floor(anno / 100), c = anno % 100;
   const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25);
