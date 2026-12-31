@@ -24,3 +24,6 @@ verify_jwt = false
 
 [functions.stripe-webhook]
 verify_jwt = false
+
+[functions.dayuse]
+verify_jwt = false
